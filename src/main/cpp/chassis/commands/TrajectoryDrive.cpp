@@ -380,7 +380,12 @@ bool TrajectoryDrive::IsFinished()
 void TrajectoryDrive::End(bool interrupted)
 {
     // When the command ends (or is interrupted), stop the robot.
-    m_chassis->SetControl(swerve::requests::SwerveDriveBrake{});
+    if (m_chassis != nullptr)
+    {
+        m_chassis->SetControl(swerve::requests::SwerveDriveBrake{});
+    }
+
+    RobotState::GetInstance()->PublishStateChange(RobotStateChanges::DriveToFinished_Bool, !interrupted);
 }
 
 //------------------------------------------------------------------
