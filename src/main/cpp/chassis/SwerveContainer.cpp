@@ -178,11 +178,9 @@ void SwerveContainer::CreateRebuiltDriveToCommands(TeleopControl *controller)
             return wpi::cmd::None(); // TODO add drive to Tower for Climb mode
         } }));
 
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
-
-   // Drive Along Nearest Wall - Autonomous navigation along the nearest wall
-   // Disabled during climb mode in favor of future climb navigation
-   driveAlongNearestWall.WhileTrue(wpi::cmd::DeferredProxy([this]() -> wpi::cmd::CommandPtr
+    // Drive Along Nearest Wall - Autonomous navigation along the nearest wall
+    // Disabled during climb mode in favor of future climb navigation
+    driveAlongNearestWall.WhileTrue(wpi::cmd::DeferredProxy([this]() -> wpi::cmd::CommandPtr
                                                             {
        if (!m_climbModeStatus && !NeutralZoneManager::GetInstance()->IsInNeutralZone())
        {
@@ -196,7 +194,6 @@ void SwerveContainer::CreateRebuiltDriveToCommands(TeleopControl *controller)
        {
            return wpi::cmd::None(); // TODO add drive to Tower for Climb mode
        } }));
-   */
     // Drive To Hub - Autonomous navigation to hub scoring location
     // Disabled during climb mode in favor of future climb navigation
     driveToHub.WhileTrue(wpi::cmd::DeferredProxy([this]() -> wpi::cmd::CommandPtr

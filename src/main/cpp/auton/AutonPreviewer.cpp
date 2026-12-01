@@ -18,7 +18,9 @@
 // FRC Includes
 #include "wpi/math/geometry/Pose2d.hpp"
 #include "wpi/math/geometry/Rotation2d.hpp"
+#include "wpi/math/kinematics/ChassisAccelerations.hpp"
 #include "wpi/math/kinematics/ChassisVelocities.hpp"
+#include "wpi/math/trajectory/HolonomicSample.hpp"
 #include "wpi/math/trajectory/HolonomicTrajectory.hpp"
 #include "wpi/units/angle.hpp"
 #include "wpi/units/angular_velocity.hpp"
@@ -69,66 +71,58 @@ void AutonPreviewer::CheckCurrentAuton()
 
 void AutonPreviewer::PopulateField()
 {
-    // auto trajectories = GetTrajectories();
-    // m_field->ResetField();
-    // for (unsigned int i = 0; i < trajectories.size(); i++)
-    // {
-    //     m_field->AddTrajectory("traj" + std::to_string(i), trajectories[i]);
-    // }
+    auto trajectories = GetTrajectories();
+    m_field->ResetField();
+    for (unsigned int i = 0; i < trajectories.size(); i++)
+    {
+        m_field->AddTrajectory("traj" + std::to_string(i), trajectories[i]);
+    }
 }
 
 std::vector<wpi::math::HolonomicTrajectory> AutonPreviewer::GetTrajectories()
 {
-
     std::vector<wpi::math::HolonomicTrajectory> trajectories;
 
-    /* SystemCore TO DO: uncomment when choreo is added back as a dependency
-    wpi::math::ChassisVelocities speeds;
-    speeds.vx = wpi::units::velocity::feet_per_second_t(0.0);
-    speeds.vy = wpi::units::velocity::feet_per_second_t(0.0);
-    speeds.omega = wpi::units::angular_velocity::degrees_per_second_t(0.0);
-
-    wpi::math::Rotation2d heading(wpi::units::angle::degree_t(0.0));
-
     auto chassis = ChassisConfigMgr::GetInstance()->GetSwerveChassis();
-
-    if (chassis != nullptr)
+    if (chassis == nullptr)
     {
-        auto params = PrimitiveParser::ParseXML(m_selector->GetSelectedAutoFile());
+        return trajectories;
+    }
 
-        for (auto param : params)
+    auto params = PrimitiveParser::ParseXML(m_selector->GetSelectedAutoFile());
+
+    for (const auto &param : params)
+    {
+        if (param->GetID() != PRIMITIVE_IDENTIFIER::TRAJECTORY_DRIVE)
         {
-            std::vector<wpi::math::Trajectory::State> states;
+            continue;
+        }
 
-            if (param->GetID() == PRIMITIVE_IDENTIFIER::TRAJECTORY_DRIVE)
-            {
-                auto pathname = param->GetTrajectoryName();
-                auto path = AutonUtils::GetTrajectoryFromPathFile(pathname);
-                if (path.has_value())
-                {
-                    auto wpi::math::Trajectory = path.value();
-                    auto endstate = wpi::math::Trajectory.GetFinalSample().value();
-                    heading = endstate.heading;
-                    speeds.vx = endstate.vx;
-                    speeds.vy = endstate.vy;
+        auto trajectory = AutonUtils::GetTrajectoryFromPathFile(param->GetTrajectoryName());
+        if (!trajectory.has_value())
+        {
+            continue;
+        }
 
-                    auto samples = wpi::math::Trajectory.samples;
-                    for (auto sample : samples)
-                    {
-                        wpi::math::Trajectory::State state;
-                        state.t = sample.timestamp;
-                        state.acceleration = wpi::units::math::sqrt(sample.ax * sample.ax + sample.ay * sample.ay);
-                        state.velocity = wpi::units::math::sqrt(sample.vx * sample.vx + sample.vy * sample.vy);
-                        state.pose = sample.GetPose();
-                        state.curvature = wpi::units::curvature_t(0.1);
+        std::vector<wpi::math::HolonomicSample> samples;
+        samples.reserve(trajectory->samples.size());
 
-                        states.emplace_back(state);
-                    }
-                    trajectories.emplace_back(states);
-                }
-            }
+        for (const auto &choreoSample : trajectory->samples)
+        {
+            wpi::math::HolonomicSample sample{
+                choreoSample.timestamp,
+                choreoSample.GetPose(),
+                wpi::math::ChassisVelocities{choreoSample.vx, choreoSample.vy, choreoSample.omega},
+                wpi::math::ChassisAccelerations{choreoSample.ax, choreoSample.ay, choreoSample.alpha}};
+
+            samples.emplace_back(sample);
+        }
+
+        if (!samples.empty())
+        {
+            trajectories.emplace_back(wpi::math::HolonomicTrajectory{std::move(samples)});
         }
     }
-        */
+
     return trajectories;
 }
