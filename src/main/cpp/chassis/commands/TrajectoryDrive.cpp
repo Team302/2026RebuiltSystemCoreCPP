@@ -523,7 +523,7 @@ std::pair<choreo::SwerveSample, wpi::units::length::meter_t> TrajectoryDrive::Fi
 /// @details Supports three different matching strategies:
 ///          - MATCH_Y_ONLY: Only considers Y coordinate difference (for horizontal paths)
 ///          - MATCH_X_ONLY: Only considers X coordinate difference (for vertical paths)
-///          - MATCH_XY_EUCLIDEAN: Uses full 2D Euclidean distance (default)
+///          - MATCH_XY: Uses full 2D Euclidean distance (default)
 ///------------------------------------------------------------------
 wpi::units::length::meter_t TrajectoryDrive::CalculateDistance(const wpi::math::Pose2d &pose1, const wpi::math::Pose2d &pose2, TrajectoryMatchStrategy matchStrategy) const
 {
