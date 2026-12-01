@@ -111,7 +111,7 @@ private:
 
     // Cached closest point information from SelectBestTrajectory
     bool m_hasCachedClosestPoint{false};                        // Whether we have cached closest point data
-    choreo::SwerveSample m_cachedClosestSample;                 // The cached closest sample SystemCore TO DO: uncomment when choreo is added back as a dependency
+    choreo::SwerveSample m_cachedClosestSample;                 // The cached closest sample
     wpi::units::length::meter_t m_cachedClosestDistance{0.0_m}; // The cached distance to closest point
 
     static constexpr double kPDrive{3.5};
