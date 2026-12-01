@@ -103,6 +103,7 @@ private:
     // Smart wpi::math::Trajectory joining state
     bool m_useSmartJoin{false};                              // Whether to use smart wpi::math::Trajectory joining
     bool m_isApproachingPath{false};                         // True when driving to path, false when following wpi::math::Trajectory
+    bool m_samplingFailed{false};                            // True if trajectory sampling unexpectedly fails
     TrajectoryMatchStrategy m_matchStrategy;                 // Which axes to match when joining
     wpi::units::length::meter_t m_joinTolerance{0.5_m};      // Distance tolerance for joining the path
     wpi::math::Pose2d m_targetJoinPose;                      // The pose on the wpi::math::Trajectory we're driving to

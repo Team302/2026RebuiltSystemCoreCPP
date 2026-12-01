@@ -83,6 +83,7 @@ void TrajectoryDrive::Initialize()
     m_previousPose = wpi::math::Pose2d();
     m_numberOfExecutions = 0;
     m_elapsedTime = 0_s;
+    m_samplingFailed = false;
 
     m_timer->Reset();
     m_timer->Start();
@@ -233,6 +234,8 @@ void TrajectoryDrive::InitializeWithTrajectory(std::optional<choreo::Trajectory<
     }
     m_previousPose = wpi::math::Pose2d();
     m_numberOfExecutions = 0;
+    m_elapsedTime = 0_s;
+    m_samplingFailed = false;
 
     // Reset and start the timer when the command begins
     m_timer.get()->Reset();
@@ -306,9 +309,12 @@ void TrajectoryDrive::Execute()
 
     m_elapsedTime = m_timer->Get() + m_startTimeOffset;
 
+    m_elapsedTime = std::clamp(m_elapsedTime, 0_s, m_totalTrajectoryTime);
     auto desiredSample = m_trajectory->SampleAt(m_elapsedTime, false);
     if (!desiredSample.has_value())
     {
+        m_samplingFailed = true;
+        m_whyDone = "Trajectory SampleAt failed at " + std::to_string(m_elapsedTime.value()) + " seconds";
         return;
     }
 
@@ -334,6 +340,10 @@ void TrajectoryDrive::Execute()
 
 bool TrajectoryDrive::IsFinished()
 {
+    if (m_samplingFailed)
+    {
+        return true;
+    }
     if (m_trajectoryStates.empty())
     {
         m_whyDone = "Trajectory states are empty";
