@@ -30,9 +30,7 @@
   Lifecycle summary (where to look)
   - Robot::Robot()          : startup wiring and warm-load resources (e.g., trajectories).
   - Robot::RobotPeriodic()  : runs CommandScheduler, logging (guarded by FMS), RobotState, vision heartbeats, and UpdateDriveTeamFeedback().
-  - Robot::AutonomousInit() : raise thread priority, initialize cycle primitives, start auton PeriodicLooper state.
-  - Robot::AutonomousPeriodic(): run cycle primitives and auton PeriodicLooper.
-  - Robot::TeleopInit()/TeleopPeriodic(): start/run teleop PeriodicLooper state.
+  - OpMode Start()/Periodic()/End()/DisabledPeriodic() are dispatched by OpModeRobot for the OpMode selected on the DS.
   - (No Test/Utility mode handler is implemented in this port yet.)
 
   Initialization order (high level)
@@ -43,6 +41,7 @@
   5. MechanismConfigMgr and RobotState initialization
   6. Create CyclePrimitives and AutonPreviewer for auton selection
   7. Initialize drive-team feedback (DragonField, DriverFeedback)
+  8. Create OpMode managers (TeleopOpModeMgr, AutonOpModeMgr)
 
   Key collaborators / singletons
   - RobotContainer, ChassisConfigMgr, MechanismConfigMgr
@@ -51,6 +50,8 @@
   - DriverFeedback, DragonField
   - DragonQuest / DragonVision (vision heartbeats)
   - DragonDataLoggerMgr (optional data Logger)
+  - AutonOpModeMgr (opmodes/auton/, DragonOpModeMgr) / BaseAutonOpMode (opmodes/auton/, wpi::OpMode)
+  - TeleopOpModeMgr (opmodes/teleop/, DragonOpModeMgr) / BaseTeleopOpMode (opmodes/teleop/, wpi::OpMode)
 
   Extension points
   - Add subsystems and bind them in RobotContainer.
@@ -88,6 +89,8 @@
 #include "feedback/GameDataHelper.h"
 #include "fielddata/FieldConstants.h"
 #include "mechanisms/configs/MechanismConfigMgr.h"
+#include "opmodes/auton/AutonOpModeMgr.h"
+#include "opmodes/teleop/TeleopOpModeMgr.h"
 #include "state/RobotState.h"
 #include "utils/DragonField.h"
 #include "utils/PeriodicLooper.h"
@@ -114,6 +117,7 @@ Robot::Robot() : DragonTimedClass("Robot")
     InitializeRobot();
     InitializeAutonOptions();
     InitializeDriveteamFeedback();
+    InitializeOpModes();
 
     /*SystemCore TO DO: Figure out how logging works in SystemCore
     m_datalogger = DragonDataLoggerMgr::GetInstance();
@@ -155,7 +159,8 @@ void Robot::RobotPeriodic()
 }
 
 /// @brief Called periodically while the robot is disabled.
-/// Updates the PeriodicLooper's disabled state for any mode-specific behavior.
+/// Updates the PeriodicLooper's disabled state and drive-team field state.
+/// The selected OpMode's DisabledPeriodic() is dispatched by OpModeRobot.
 void Robot::DisabledPeriodic()
 {
     PeriodicLooper::GetInstance()->DisabledRunCurrentState();
@@ -164,19 +169,14 @@ void Robot::DisabledPeriodic()
     FMSData::UpdateAllianceColor();
 }
 
-/// @brief Called once when autonomous mode begins.
-/// Elevates thread priority to reduce jitter, initializes cycle primitives,
-/// starts Rewind recording if FMS-attached (first time only), and transitions PeriodicLooper to autonomous state.
-void Robot::AutonomousInit()
+CyclePrimitives *Robot::GetCyclePrimitives() const
 {
-    // wpi::SetCurrentThreadPriority(15); // Systemcore To Do: deprecated and they don't recommend changing thread priority unless you are a expert
+    return m_cyclePrims;
+}
 
-    if (m_cyclePrims != nullptr)
-    {
-        m_cyclePrims->Init();
-    }
-    PeriodicLooper::GetInstance()->AutonRunCurrentState();
-
+/// @brief Starts a vision rewind the first time FMS is attached and the robot is enabled (once per robot lifetime).
+void Robot::StartRewindOnFirstFMSEnable()
+{
     if (m_isFMSAttached && !m_rewindLatch)
     {
         auto vision = DragonVision::GetDragonVision();
@@ -188,46 +188,8 @@ void Robot::AutonomousInit()
     }
 }
 
-/// @brief Called periodically while in autonomous mode.
-/// Executes the current cycle primitives routine and updates the PeriodicLooper's autonomous state.
-void Robot::AutonomousPeriodic()
-{
-    DragonTimedClass::ScopedTimer timer(*this, "Autonomous Periodic");
-
-    if (m_cyclePrims != nullptr)
-    {
-        m_cyclePrims->Run();
-    }
-    PeriodicLooper::GetInstance()->AutonRunCurrentState();
-}
-
-/// @brief Called once when teleop mode begins.
-/// Transitions PeriodicLooper to teleop state and cancels any outstanding commands.
-void Robot::TeleopInit()
-{
-    PeriodicLooper::GetInstance()->TeleopRunCurrentState();
-    // wpi::cmd::CommandScheduler::GetInstance().CancelAll();
-
-    if (m_isFMSAttached && !m_rewindLatch)
-    {
-        auto vision = DragonVision::GetDragonVision();
-        if (vision != nullptr)
-        {
-            vision->StartRewind();
-        }
-        m_rewindLatch = true;
-    }
-}
-
-/// @brief Called periodically while in teleop mode.
-/// Updates the PeriodicLooper's teleop state for mode-specific behavior.
-void Robot::TeleopPeriodic()
-{
-    DragonTimedClass::ScopedTimer timer(*this, "Teleop Periodic");
-    PeriodicLooper::GetInstance()->TeleopRunCurrentState();
-}
-
-void Robot::TeleopExit()
+/// @brief Saves the full vision rewind buffer when leaving an FMS-attached enabled period, then restarts recording.
+void Robot::SaveRewindOnFMSExit()
 {
     if (m_isFMSAttached)
     {
@@ -263,6 +225,17 @@ void Robot::InitializeAutonOptions()
     m_cyclePrims = new CyclePrimitives(); // intialize auton selections
     m_previewer = new AutonPreviewer(m_cyclePrims);
 }
+/// @brief Creates the OpMode managers (teleop and auton), registers their OpModes, and publishes them to the driver station.
+/// Each OpMode is constructed by the framework when it is selected on the driver station.
+void Robot::InitializeOpModes()
+{
+    TeleopOpModeMgr teleopOpModeMgr(*this);
+    teleopOpModeMgr.AddOpModes();
+    AutonOpModeMgr autonOpModeMgr(*this);
+    autonOpModeMgr.AddOpModes();
+    PublishOpModes();
+}
+
 /// @brief Initializes drive-team feedback systems.
 /// Sets up DragonField for field visualization and robot position tracking.
 /// @todo Move DragonField initialization into a dedicated drive-team feedback manager class.
