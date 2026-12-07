@@ -117,8 +117,6 @@ void DragonTimedClass::LogTiming(double elapsedMs) const
 /// @brief Hook for future on-robot data-file logging.
 void DragonTimedClass::LogTimingToDataFile(double elapsedMs) const
 {
-    // SystemCore TO DO: data-file logging is currently disabled. When the data Logger is brought
-    // online, record m_className, m_currentActivity, and elapsedMs here (see DragonDataLoggerMgr).
     (void)elapsedMs; // avoid unused parameter warning
 }
 
