@@ -33,7 +33,7 @@
   - Robot::AutonomousInit() : raise thread priority, initialize cycle primitives, start auton PeriodicLooper state.
   - Robot::AutonomousPeriodic(): run cycle primitives and auton PeriodicLooper.
   - Robot::TeleopInit()/TeleopPeriodic(): start/run teleop PeriodicLooper state.
-  - Robot::TestInit()      : cancel commands at test startup.
+  - (No Test/Utility mode handler is implemented in this port yet.)
 
   Initialization order (high level)
   1. Logger selections -> dashboard
@@ -95,7 +95,10 @@
 #include "utils/logging/signals/DragonDataLoggerMgr.h"
 #include "utils/logging/timing/DragonTimedClass.h"
 #include "vision/DragonVision.h"
-#include "wpi/driverstation/DriverStation.hpp"
+#include "wpi/driverstation/Alliance.hpp"
+#include "wpi/driverstation/MatchState.hpp"
+#include "wpi/driverstation/MatchType.hpp"
+#include "wpi/driverstation/RobotState.hpp"
 #include "wpi/framework/RobotBase.hpp"
 #include "wpi/system/RobotController.hpp"
 #include "wpi/system/Threads.hpp"

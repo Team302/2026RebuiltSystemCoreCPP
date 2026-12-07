@@ -1,6 +1,6 @@
 #include "chassis/generated/Telemetry.h"
 #include "utils/logging/debug/Logger.h"
-#include <wpi/smartdashboard/SmartDashboard.hpp>
+#include "wpi/telemetry/Telemetry.hpp"
 
 using namespace ctre::phoenix6;
 
@@ -9,7 +9,7 @@ Telemetry::Telemetry()
     /* Set up the module state Mechanism2d telemetry */
     for (size_t i = 0; i < m_moduleSpeeds.size(); ++i)
     {
-        wpi::SmartDashboard::PutData("Module " + std::to_string(i), &m_moduleMechanisms[i]);
+        wpi::telemetry::Log("Module " + std::to_string(i), m_moduleMechanisms[i]);
     }
 }
 
