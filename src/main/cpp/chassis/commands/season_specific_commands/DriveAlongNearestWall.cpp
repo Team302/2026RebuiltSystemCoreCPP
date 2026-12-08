@@ -55,7 +55,12 @@ void DriveAlongNearestWall::Initialize()
 {
     // Determine which bump/wall is nearest to the robot's current position
     auto nearestBump = m_bumpHelper->CalcNearestBump();
-    auto currentPose = GetChassis()->GetPose();
+    auto chassis = GetChassis();
+    if (chassis == nullptr)
+    {
+        return;
+    }
+    auto currentPose = chassis->GetPose();
 
     std::optional<choreo::Trajectory<choreo::SwerveSample>> selectedTrajectory;
     bool isRedAlliance = false;
