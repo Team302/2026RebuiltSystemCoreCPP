@@ -19,11 +19,11 @@
 #include <string>
 
 // Third Party Includes
-// #include <choreo/Choreo.h> SystemCore TO DO: uncomment when choreo is added back as a dependency
+#include <choreo/Choreo.hpp>
 
 class AutonUtils
 {
 public:
-    // static std::optional<choreo::Trajectory<choreo::SwerveSample>> GetTrajectoryFromPathFile(std::string pathName);
-    // static std::optional<choreo::Trajectory<choreo::SwerveSample>> GetTrajectoryFromPathFile(std::string pathName, bool generateRedTrajectory);
+    static std::optional<choreo::Trajectory<choreo::SwerveSample>> GetTrajectoryFromPathFile(std::string pathName);
+    static std::optional<choreo::Trajectory<choreo::SwerveSample>> GetTrajectoryFromPathFile(std::string pathName, bool generateRedTrajectory);
 };

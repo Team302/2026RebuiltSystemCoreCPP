@@ -14,21 +14,28 @@
 //====================================================================================================================================================
 
 #include "auton/drivePrimitives/AutonUtils.h"
-// #include "choreo/Choreo.h" SystemCore TO DO: uncomment when choreo is added back as a dependency
+#include "choreo/Choreo.hpp"
 #include "utils/FMSData.h"
+#include "wpi/driverstation/Alliance.hpp"
 
 using std::string;
-// using wpi::DriverStation;
 
-// SystemCoreTO DO: uncomment when choreo is added back as a dependency
-//  std::optional<choreo::Trajectory<choreo::SwerveSample>> AutonUtils::GetTrajectoryFromPathFile(string pathName)
-//  {
-//      auto wpi::math::Trajectory = choreo::Choreo::LoadTrajectory<choreo::SwerveSample>(pathName);
-//      return (wpi::math::Trajectory.has_value() && FMSData::GetAllianceColor() == DriverStation::Alliance::RED) ? wpi::math::Trajectory.value().Flipped() : wpi::math::Trajectory;
-//  }
+std::optional<choreo::Trajectory<choreo::SwerveSample>> AutonUtils::GetTrajectoryFromPathFile(string pathName)
+{
+    auto trajectory = choreo::Choreo::LoadTrajectory<choreo::SwerveSample>(pathName);
+    if (trajectory.has_value() && FMSData::GetAllianceColor() == wpi::Alliance::RED)
+    {
+        return trajectory.value().Flipped();
+    }
+    return trajectory;
+}
 
-// std::optional<choreo::Trajectory<choreo::SwerveSample>> AutonUtils::GetTrajectoryFromPathFile(string pathName, bool generateRedTrajectory)
-// {
-//     auto wpi::math::Trajectory = choreo::Choreo::LoadTrajectory<choreo::SwerveSample>(pathName);
-//     return (wpi::math::Trajectory.has_value() && generateRedTrajectory) ? wpi::math::Trajectory.value().Flipped() : wpi::math::Trajectory;
-// }
+std::optional<choreo::Trajectory<choreo::SwerveSample>> AutonUtils::GetTrajectoryFromPathFile(string pathName, bool generateRedTrajectory)
+{
+    auto trajectory = choreo::Choreo::LoadTrajectory<choreo::SwerveSample>(pathName);
+    if (trajectory.has_value() && generateRedTrajectory)
+    {
+        return trajectory.value().Flipped();
+    }
+    return trajectory;
+}
