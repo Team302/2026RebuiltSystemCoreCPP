@@ -124,5 +124,20 @@ std::vector<wpi::math::HolonomicTrajectory> AutonPreviewer::GetTrajectories()
         }
     }
 
+    for (auto *param : params)
+    {
+        if (param == nullptr)
+        {
+            continue;
+        }
+
+        for (const auto &zone : param->GetZones())
+        {
+            delete zone.first;
+        }
+
+        delete param;
+    }
+
     return trajectories;
 }
