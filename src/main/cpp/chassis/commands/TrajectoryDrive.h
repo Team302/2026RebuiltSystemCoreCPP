@@ -15,6 +15,10 @@
 
 #pragma once
 
+#include <memory>
+#include <string>
+#include <utility>
+
 #include "chassis/generated/CommandSwerveDrivetrain.h"
 #include "wpi/commands2/Command.hpp"
 #include "wpi/commands2/CommandHelper.hpp"
@@ -24,7 +28,9 @@
 #include "wpi/math/kinematics/ChassisVelocities.hpp"
 #include "wpi/system/Timer.hpp"
 #include "wpi/units/angle.hpp"
-// #include <choreo/trajectory/Trajectory.h> SystemCore TO DO: uncomment when choreo is added back as a dependency
+#include <choreo/Choreo.hpp>
+#include <optional>
+#include <vector>
 
 //====================================================================================================================================================
 /// @enum TrajectoryMatchStrategy
@@ -58,7 +64,7 @@ public:
     bool IsFinished() override;
     void End(bool interrupted) override;
 
-    // void InitializeWithTrajectory(std::optional<choreo::Trajectory<choreo::SwerveSample>> selectedTrajectory, bool generateRedTrajectory, TrajectoryMatchStrategy matchStrategy = TrajectoryMatchStrategy::MATCH_XY, wpi::units::length::meter_t distanceTolerance = 0.5_m, double maxPercentToJoinPath = 0.9);
+    void InitializeWithTrajectory(std::optional<choreo::Trajectory<choreo::SwerveSample>> selectedTrajectory, bool generateRedTrajectory, TrajectoryMatchStrategy matchStrategy = TrajectoryMatchStrategy::MATCH_XY, wpi::units::length::meter_t distanceTolerance = 0.5_m, double maxPercentToJoinPath = 0.9);
 
     void SetPath(const std::string &pathName);
 
@@ -69,17 +75,6 @@ public:
 protected:
     subsystems::CommandSwerveDrivetrain *GetChassis() const { return m_chassis; }
 
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
-    /// @brief Choose between forward and reverse trajectories based on closest entry point
-    /// @param forwardTraj The forward wpi::math::Trajectory option
-    /// @param reverseTraj The reverse wpi::math::Trajectory option
-    /// @param currentPose The robot's current pose
-    /// @param matchStrategy How to match positions (X, Y, or XY)
-    /// @param maxPercentToJoinPath Maximum percentage of wpi::math::Trajectory to search for entry point
-    /// @return The selected wpi::math::Trajectory (forward or reverse) and whether it's the forward one
-    /// @details This method finds the closest point on both trajectories and returns the one
-    ///          with the closer entry point. It caches the closest point information to avoid
-    ///          redundant calculations in InitializeWithTrajectory.
     std::pair<std::optional<choreo::Trajectory<choreo::SwerveSample>>, bool> SelectBestTrajectory(
         const std::optional<choreo::Trajectory<choreo::SwerveSample>> &forwardTraj,
         const std::optional<choreo::Trajectory<choreo::SwerveSample>> &reverseTraj,
@@ -87,16 +82,15 @@ protected:
         TrajectoryMatchStrategy matchStrategy,
         double maxPercentToJoinForForwardPath,
         double maxPercentToJoinForReversePath);
-        */
 
 private:
     subsystems::CommandSwerveDrivetrain *m_chassis;
     std::string m_pathName;
 
-    // std::optional<choreo::Trajectory<choreo::SwerveSample>> m_trajectory;
+    std::optional<choreo::Trajectory<choreo::SwerveSample>> m_trajectory;
     wpi::math::Pose2d m_finalPose;
     wpi::math::Pose2d m_previousPose;
-    // std::vector<choreo::SwerveSample> m_trajectoryStates;
+    std::vector<choreo::SwerveSample> m_trajectoryStates;
     int m_numberOfExecutions{0};
 
     wpi::math::Pose2d m_prevPose;
@@ -113,14 +107,15 @@ private:
     // Smart wpi::math::Trajectory joining state
     bool m_useSmartJoin{false};                              // Whether to use smart wpi::math::Trajectory joining
     bool m_isApproachingPath{false};                         // True when driving to path, false when following wpi::math::Trajectory
+    bool m_samplingFailed{false};                            // True if trajectory sampling unexpectedly fails
     TrajectoryMatchStrategy m_matchStrategy;                 // Which axes to match when joining
     wpi::units::length::meter_t m_joinTolerance{0.5_m};      // Distance tolerance for joining the path
     wpi::math::Pose2d m_targetJoinPose;                      // The pose on the wpi::math::Trajectory we're driving to
     wpi::units::time::second_t m_targetJoinTimestamp{0.0_s}; // Timestamp of the wpi::math::Trajectory point we're joining at
 
     // Cached closest point information from SelectBestTrajectory
-    bool m_hasCachedClosestPoint{false}; // Whether we have cached closest point data
-    // choreo::SwerveSample m_cachedClosestSample;            // The cached closest sample SystemCore TO DO: uncomment when choreo is added back as a dependency
+    bool m_hasCachedClosestPoint{false};                        // Whether we have cached closest point data
+    choreo::SwerveSample m_cachedClosestSample;                 // The cached closest sample
     wpi::units::length::meter_t m_cachedClosestDistance{0.0_m}; // The cached distance to closest point
 
     static constexpr double kPDrive{3.5};
@@ -156,7 +151,6 @@ private:
     /// @return The index of the closest wpi::math::Trajectory sample
     size_t FindClosestTrajectoryPoint(const wpi::math::Pose2d &currentPose, TrajectoryMatchStrategy matchStrategy, wpi::units::length::meter_t tolerance, double maxPercentToJoinPath) const;
 
-    /* SystemCore TO DO: uncomment when choreo is added back as a dependency
     /// @brief Find the closest point on a given wpi::math::Trajectory to a specific pose
     /// @param wpi::math::Trajectory The wpi::math::Trajectory to search
     /// @param currentPose The pose to find the closest point to
@@ -168,8 +162,6 @@ private:
         const wpi::math::Pose2d &currentPose,
         TrajectoryMatchStrategy matchStrategy,
         double maxPercentToJoinPath) const;
-
-    */
 
     /// @brief Calculate distance between two poses based on match strategy
     /// @param pose1 First pose
