@@ -15,9 +15,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <limits>
 #include <numbers>
 #include <string>
-
 // FRC Includes
 #include "auton/drivePrimitives/AutonUtils.h"
 #include "chassis/commands/TrajectoryDrive.h"
