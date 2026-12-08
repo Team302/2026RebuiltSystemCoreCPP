@@ -62,7 +62,7 @@ DragonQuest::DragonQuest(
     wpi::units::angle::degree_t mountingYaw,
     wpi::units::angle::degree_t mountingRoll)
     : IRobotStateChangeSubscriber(),
-      // DragonDataLogger(),
+      DragonDataLogger(),
       m_questNav(),
       m_mountingXOffset(mountingXOffset),
       m_mountingYOffset(mountingYOffset),
@@ -146,8 +146,6 @@ void DragonQuest::GetEstimatedPose()
 // ──────────────────────────────────────────────────────────────────────────────
 // DataLog
 // ──────────────────────────────────────────────────────────────────────────────
-/* SystemCore TO DO: Figure out how logging works in SystemCore
-
 void DragonQuest::DataLog(uint64_t timestamp)
 {
     LogPose3dData(timestamp, m_questPosePath, m_lastCalculatedPose);
@@ -173,7 +171,6 @@ void DragonQuest::DataLog(uint64_t timestamp)
         LogDoubleData(timestamp, m_questAppTimestampPath, appTime.value());
     }
 }
-    */
 
 // ──────────────────────────────────────────────────────────────────────────────
 // AttemptSetRobotPose – external entry point (from DragonVision::SetRobotPose)

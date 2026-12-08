@@ -14,15 +14,14 @@
 //====================================================================================================================================================
 
 #pragma once
-// #include "utils/logging/signals/DragonDataLogger.h"
-//  SystemCore TO DO: Figure out how logging works in SystemCore
+#include "utils/logging/signals/DragonDataLogger.h"
 #include "wpi/units/time.hpp"
 
-class RoboRio //: public DragonDataLogger
+class RoboRio : public DragonDataLogger
 {
 public:
     static RoboRio *GetInstance();
-    // void DataLog(uint64_t timestamp) override; // SystemCore TO DO: Figure out how logging works in SystemCore
+    void DataLog(uint64_t timestamp) override;
 
 private:
     RoboRio() = default;

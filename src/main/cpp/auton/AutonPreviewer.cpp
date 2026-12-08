@@ -69,6 +69,7 @@ void AutonPreviewer::CheckCurrentAuton()
 
 void AutonPreviewer::PopulateField()
 {
+    // SystemCore TO DO:
     // auto trajectories = GetTrajectories();
     // m_field->ResetField();
     // for (unsigned int i = 0; i < trajectories.size(); i++)
