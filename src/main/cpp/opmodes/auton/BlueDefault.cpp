@@ -17,9 +17,8 @@
 
 using std::string;
 
-BlueDefault::BlueDefault()
+BlueDefault::BlueDefault() : AutonOpMode("BlueDefaultFile.xml")
 {
-    SetSelectedAutonFile("BlueDefaultFile.xml");
 }
 
 BlueDefault::~BlueDefault()

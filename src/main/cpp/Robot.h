@@ -22,7 +22,6 @@
 #include "wpi/nt/NetworkTable.hpp"
 #include <wpi/framework/TimedRobot.hpp>
 
-class CyclePrimitives;
 class TeleopControl;
 class SwerveContainer;
 class FMSData;
@@ -54,12 +53,9 @@ public:
 
 private:
     void InitializeRobot();
-    void InitializeAutonOptions();
     void InitializeDriveteamFeedback();
     void UpdateDriveTeamFeedback();
     void UpdatePISystemTime();
-
-    CyclePrimitives *m_cyclePrims;
 
     DragonField *m_field;
     AutonPreviewer *m_previewer;

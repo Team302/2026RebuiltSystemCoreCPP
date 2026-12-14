@@ -23,7 +23,6 @@
 
   Key responsibilities
   - Global initialization (Logger, configs, chassis, RobotContainer, RobotState).
-  - Manage autorun/auton selection via CyclePrimitives and AutonPreviewer.
   - Run CommandScheduler and per-period updates (RobotState, vision heartbeats, drive-team HUD).
   - Provide extension points for new subsystems and auton sequences.
 
@@ -41,20 +40,17 @@
   3. ChassisConfigMgr -> CreateDrivetrain()
   4. Instantiate RobotContainer (binds subsystems/commands)
   5. MechanismConfigMgr and RobotState initialization
-  6. Create CyclePrimitives and AutonPreviewer for auton selection
-  7. Initialize drive-team feedback (DragonField, DriverFeedback)
+  6. Initialize drive-team feedback (DragonField, DriverFeedback)
 
   Key collaborators / singletons
   - RobotContainer, ChassisConfigMgr, MechanismConfigMgr
   - RobotState, PeriodicLooper
-  - CyclePrimitives, AutonPreviewer
   - DriverFeedback, DragonField
   - DragonQuest / DragonVision (vision heartbeats)
   - DragonDataLoggerMgr (optional data Logger)
 
   Extension points
   - Add subsystems and bind them in RobotContainer.
-  - Add new CyclePrimitives for auton routines and register them with AutonPreviewer.
   - Use PeriodicLooper for periodic publishing rather than adding heavy work to RobotPeriodic.
 
   Debugging & testing tips
@@ -69,7 +65,7 @@
   - Add more granular RobotState transition logging for diagnostics.
 
   Search tokens in this file
-  - InitializeRobot(), InitializeAutonOptions(), InitializeDriveteamFeedback(), UpdateDriveTeamFeedback()
+  - InitializeRobot(),  InitializeDriveteamFeedback(), UpdateDriveTeamFeedback()
 */
 
 #include "Robot.h"
@@ -77,7 +73,6 @@
 #include "RobotContainer.h"
 #include "RobotIdentifier.h"
 #include "auton/AutonPreviewer.h"
-#include "auton/CyclePrimitives.h"
 #include "wpi/nt/NetworkTableInstance.hpp"
 #include <chrono>
 #include <wpi/commands2/CommandScheduler.hpp>
@@ -112,7 +107,6 @@ Robot::Robot() : DragonTimedClass("Robot")
     DragonTimedClass::PutTimingSelectionOnDashboard();
 
     InitializeRobot();
-    InitializeAutonOptions();
     InitializeDriveteamFeedback();
 
     m_datalogger = DragonDataLoggerMgr::GetInstance();
@@ -167,10 +161,6 @@ void Robot::AutonomousInit()
 {
     // wpi::SetCurrentThreadPriority(15); // Systemcore To Do: deprecated and they don't recommend changing thread priority unless you are a expert
 
-    if (m_cyclePrims != nullptr)
-    {
-        m_cyclePrims->Init();
-    }
     PeriodicLooper::GetInstance()->AutonRunCurrentState();
 
     if (m_isFMSAttached && !m_rewindLatch)
@@ -189,11 +179,6 @@ void Robot::AutonomousInit()
 void Robot::AutonomousPeriodic()
 {
     DragonTimedClass::ScopedTimer timer(*this, "Autonomous Periodic");
-
-    if (m_cyclePrims != nullptr)
-    {
-        m_cyclePrims->Run();
-    }
     PeriodicLooper::GetInstance()->AutonRunCurrentState();
 }
 
@@ -252,13 +237,6 @@ void Robot::InitializeRobot()
     m_robotState->Init();
 }
 
-/// @brief Initializes autonomous options and routines.
-/// Creates CyclePrimitives for managing auton sequences and AutonPreviewer for auton selection logic.
-void Robot::InitializeAutonOptions()
-{
-    m_cyclePrims = new CyclePrimitives(); // intialize auton selections
-    m_previewer = new AutonPreviewer(m_cyclePrims);
-}
 /// @brief Initializes drive-team feedback systems.
 /// Sets up DragonField for field visualization and robot position tracking.
 /// @todo Move DragonField initialization into a dedicated drive-team feedback manager class.

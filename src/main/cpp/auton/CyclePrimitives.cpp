@@ -53,20 +53,21 @@ using wpi::Timer;
 #include <pugixml/pugixml.hpp>
 using namespace pugi;
 
-CyclePrimitives::CyclePrimitives() : State(string("CyclePrimitives"), 0),
-                                     m_primParams(),
-                                     m_currentPrimSlot(0),
-                                     m_currentPrim(nullptr),
-                                     m_primFactory(PrimitiveFactory::GetInstance()),
-                                     m_driveStop(nullptr),
-                                     m_autonSelector(AutonSelector::GetInstance()),
-                                     m_timer(make_unique<Timer>()),
-                                     m_maxTime(wpi::units::time::second_t(0.0)),
-                                     m_isDone(false),
-                                     m_chassis(),
-                                     m_updatedHeadingOption(),
-                                     m_cachedLauncher(nullptr),
-                                     m_cachedIntake(nullptr)
+CyclePrimitives::CyclePrimitives(std::string selectedAutonFilename) : State(string("CyclePrimitives"), 0),
+                                                                      m_selectedAutonFilename(selectedAutonFilename),
+                                                                      m_primParams(),
+                                                                      m_currentPrimSlot(0),
+                                                                      m_currentPrim(nullptr),
+                                                                      m_primFactory(PrimitiveFactory::GetInstance()),
+                                                                      m_driveStop(nullptr),
+                                                                      m_autonSelector(AutonSelector::GetInstance()),
+                                                                      m_timer(make_unique<Timer>()),
+                                                                      m_maxTime(wpi::units::time::second_t(0.0)),
+                                                                      m_isDone(false),
+                                                                      m_chassis(),
+                                                                      m_updatedHeadingOption(),
+                                                                      m_cachedLauncher(nullptr),
+                                                                      m_cachedIntake(nullptr)
 {
     auto chassisConfig = ChassisConfigMgr::GetInstance();
     m_chassis = chassisConfig != nullptr ? chassisConfig->GetSwerveChassis() : nullptr;
@@ -83,10 +84,9 @@ void CyclePrimitives::Init()
     // Re-cache mechanism pointers in case config changed
     CacheMechanismPointers();
 
-    auto selectedFile = m_autonSelector->GetSelectedAutoFile();
-    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "CyclePrim", "About to parse XML file ", selectedFile.c_str());
+    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "CyclePrim", "About to parse XML file ", m_selectedAutonFilename.c_str());
 
-    m_primParams = PrimitiveParser::ParseXML(selectedFile);
+    m_primParams = PrimitiveParser::ParseXML(m_selectedAutonFilename);
     Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "CyclePrim", "nPrims", static_cast<double>(m_primParams.size()));
 
     if (!m_primParams.empty())
@@ -94,7 +94,7 @@ void CyclePrimitives::Init()
         GetNextPrim();
     }
 
-    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "CyclePrim", "end init", selectedFile.c_str());
+    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "CyclePrim", "end init", m_selectedAutonFilename.c_str());
 }
 
 void CyclePrimitives::Run()

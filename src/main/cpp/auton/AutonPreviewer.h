@@ -21,13 +21,12 @@
 #include "wpi/math/trajectory/HolonomicTrajectory.hpp"
 
 // Team 302 Includes
-#include "auton/CyclePrimitives.h"
 #include "utils/DragonField.h"
 
 class AutonPreviewer
 {
 public:
-    explicit AutonPreviewer(CyclePrimitives *cyclePrims);
+    explicit AutonPreviewer(std::string autonFileName);
     ~AutonPreviewer() = default;
 
     void CheckCurrentAuton();
@@ -37,7 +36,7 @@ public:
     std::vector<wpi::math::HolonomicTrajectory> GetTrajectories();
 
 private:
-    AutonSelector *m_selector;
+    std::string m_autonFileName;
     std::string m_prevChoice;
     DragonField *m_field;
 };

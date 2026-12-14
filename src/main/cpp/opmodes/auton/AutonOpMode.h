@@ -18,11 +18,15 @@
 #include "wpi/opmode/OpMode.hpp"
 #include <string>
 
+class AutonPreviewer;
+class CyclePrimitives;
+
 class AutonOpMode : public wpi::OpMode
 {
 
 public:
-    AutonOpMode();
+    AutonOpMode() = delete;
+    AutonOpMode(std::string autonFileName);
     ~AutonOpMode();
 
     void DisabledPeriodic() override;
@@ -39,6 +43,10 @@ protected:
 private:
     bool FileExists(const std::string &name);
     bool FileValid(const std::string &name);
+    void ProvideDriverFeedback(bool fileExists, bool fileValid);
 
-    std::string m_selectedAutonFile;
+    std::string m_selectedAutonFileName;
+
+    CyclePrimitives *m_cyclePrims = nullptr;
+    AutonPreviewer *m_previewer = nullptr;
 };

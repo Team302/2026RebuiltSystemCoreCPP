@@ -43,17 +43,15 @@ using std::string;
 using wpi::math::ChassisVelocities;
 using wpi::math::Rotation2d;
 
-AutonPreviewer::AutonPreviewer(CyclePrimitives *cyclePrims) : m_selector(cyclePrims->GetAutonSelector()),
-                                                              m_prevChoice(""),
-                                                              m_field(DragonField::GetInstance())
+AutonPreviewer::AutonPreviewer(std::string autonFileName) : m_autonFileName(autonFileName),
+                                                            m_prevChoice(""),
+                                                            m_field(DragonField::GetInstance())
+
 {
 }
 
 void AutonPreviewer::CheckCurrentAuton()
 {
-
-    std::string currentChoice = m_selector->GetSelectedAutoFile();
-
     // If the robot is not disabled, clear the field and return
     if (!wpi::RobotBase::IsDisabled())
     {
@@ -62,10 +60,10 @@ void AutonPreviewer::CheckCurrentAuton()
         return;
     }
 
-    if (currentChoice != m_prevChoice)
+    if (m_autonFileName != m_prevChoice)
     {
         PopulateField();
-        m_prevChoice = currentChoice;
+        m_prevChoice = m_autonFileName;
     }
 }
 
@@ -89,7 +87,7 @@ std::vector<wpi::math::HolonomicTrajectory> AutonPreviewer::GetTrajectories()
         return trajectories;
     }
 
-    auto params = PrimitiveParser::ParseXML(m_selector->GetSelectedAutoFile());
+    auto params = PrimitiveParser::ParseXML(m_autonFileName);
 
     for (const auto &param : params)
     {

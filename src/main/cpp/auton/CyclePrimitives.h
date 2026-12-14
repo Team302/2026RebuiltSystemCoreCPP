@@ -44,7 +44,8 @@ class Climber;
 class CyclePrimitives : public State, DragonDataLogger
 {
 public:
-    CyclePrimitives();
+    CyclePrimitives() = delete;
+    CyclePrimitives(std::string selectedAutonFilename);
     virtual ~CyclePrimitives() = default;
 
     void Init() override;
@@ -65,6 +66,7 @@ private:
     bool SetMechanismStatesFromZone(std::pair<ZoneParams *, bool> *params);
     void CacheMechanismPointers();
 
+    std::string m_selectedAutonFilename;
     std::vector<PrimitiveParams *> m_primParams;
     int m_currentPrimSlot;
     IPrimitive *m_currentPrim;
