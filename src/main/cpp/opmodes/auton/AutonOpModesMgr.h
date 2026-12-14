@@ -16,18 +16,54 @@
 #pragma once
 
 #include "opmodes/IDragonOpModesMgr.h"
+#include "opmodes/auton/AutonOpMode.h"
+#include "wpi/framework/OpModeRobot.hpp"
+#include <functional>
+#include <map>
+#include <memory>
 #include <string>
+#include <vector>
 
+class Robot;
+
+/// @brief Manages registration of alliance-specific autonomous op modes.
+///
+/// Holds the available autonomous modes and registers only the modes that
+/// match the active Driver Station alliance and competition availability.
 class AutonOpModesMgr : public IDragonOpModesMgr
 {
 
 public:
-    AutonOpModesMgr();
+    /// @brief Metadata and factory used to register an autonomous op mode.
+    struct AutonOpModeEntry
+    {
+        /// @brief Representative op-mode instance used to inspect its attributes.
+        std::unique_ptr<AutonOpMode> opMode;
+        /// @brief Name displayed in the Driver Station op-mode selection.
+        std::string name;
+        /// @brief Optional group used to organize the op mode in the Driver Station.
+        std::string group;
+        /// @brief Optional description displayed for the op mode.
+        std::string description;
+        /// @brief Factory that creates a new op-mode instance when selected.
+        wpi::OpModeRobotBase::OpModeFactory factory;
+    };
+
+    /// @brief Default construction is disabled because a robot instance is required.
+    AutonOpModesMgr() = delete;
+    /// @brief Constructs the manager and initializes the available op modes.
+    /// @param robot Robot instance used to register and publish op modes.
+    AutonOpModesMgr(wpi::OpModeRobot<Robot> &robot);
+    /// @brief Destructs the autonomous op-mode manager.
     ~AutonOpModesMgr();
 
-private:
-    bool FileExists(const std::string &name);
-    bool FileValid(const std::string &name);
+    /// @brief Registers alliance-appropriate autonomous op modes with the robot.
+    ///
+    /// The available op modes are filtered by alliance and, when connected to
+    /// the field, by whether the op mode is marked for competition use.
+    void AddOpModes() override;
 
-    std::string m_selectedAutonFile;
+private:
+    wpi::OpModeRobot<Robot> &m_robot;
+    std::vector<AutonOpModeEntry> m_autonOpModes;
 };

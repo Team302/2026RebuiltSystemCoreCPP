@@ -34,8 +34,3 @@ bool BlueDefault::IsBlueAuton() const
 {
     return true;
 }
-
-bool BlueDefault::IsRedAuton() const
-{
-    return false;
-}

@@ -15,27 +15,49 @@
 
 #pragma once
 
-#include "wpi/opmode/OpMode.hpp"
+#include "wpi/opmode/PeriodicOpMode.hpp"
 #include <string>
 
 class AutonPreviewer;
 class CyclePrimitives;
 
-class AutonOpMode : public wpi::OpMode
+/// @brief Base class for autonomous operating modes.
+///
+/// An autonomous op mode selects an XML auton routine and participates in
+/// WPILib's periodic op-mode lifecycle. Derived classes identify whether the
+/// routine is competition-ready and which alliance it belongs to.
+class AutonOpMode : public wpi::PeriodicOpMode
 {
 
 public:
+    /// @brief Default construction is disabled because an auton XML file is required.
     AutonOpMode() = delete;
+    /// @brief Constructs the op mode and selects its auton XML file.
+    /// @param autonFileName Name of the autonomous XML routine file.
     AutonOpMode(std::string autonFileName);
+    /// @brief Destructs the autonomous op mode.
     ~AutonOpMode();
 
+    /// @brief Runs periodic processing while the robot is disabled.
     void DisabledPeriodic() override;
+    /// @brief Starts the autonomous routine when the op mode is selected.
     void Start() override;
+    /// @brief Runs the autonomous routine periodically.
     void Periodic() override;
+    /// @brief Ends and cleans up the autonomous routine.
     void End() override;
+
+    /// @brief Reports whether this routine is safe and intended for competition use.
+    /// @return true when the routine may be registered while an FMS is attached.
     virtual bool IsCompetitionAuton() const = 0;
+
+    /// @brief Reports whether this routine belongs to the blue alliance.
+    /// @return true for a blue-alliance routine; false for a red-alliance routine.
     virtual bool IsBlueAuton() const = 0;
-    virtual bool IsRedAuton() const = 0;
+
+    /// @brief Reports whether this routine belongs to the red alliance.
+    /// @return true for a red-alliance routine.
+    bool IsRedAuton() const { return !IsBlueAuton(); };
 
 protected:
     void SetSelectedAutonFile(std::string autonFile);

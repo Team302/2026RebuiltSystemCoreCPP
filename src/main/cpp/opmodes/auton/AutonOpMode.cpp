@@ -29,7 +29,8 @@ using std::string;
 
 /// @brief Constructs an autonomous operation mode for the selected routine file.
 /// @param autonFileName Path or name of the autonomous XML file.
-AutonOpMode::AutonOpMode(std::string autonFileName) : m_selectedAutonFileName(autonFileName)
+AutonOpMode::AutonOpMode(std::string autonFileName) : PeriodicOpMode(),
+                                                      m_selectedAutonFileName(autonFileName)
 {
     // Validate the file
     auto fileExists = FileExists(autonFileName);

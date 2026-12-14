@@ -17,13 +17,25 @@
 
 #include "opmodes/auton/AutonOpMode.h"
 #include <string>
+
+/// @brief Default autonomous routine for the blue alliance.
+///
+/// Uses BlueDefaultFile.xml and is identified as a non-competition default
+/// routine until its competition readiness is updated.
 class BlueDefault : public AutonOpMode
 {
 
 public:
+    /// @brief Constructs the blue default autonomous routine.
     BlueDefault();
+    /// @brief Destructs the blue default autonomous routine.
     ~BlueDefault() override;
+
+    /// @brief Reports whether this routine is enabled for competition use.
+    /// @return true when the routine is competition-ready.
     bool IsCompetitionAuton() const override;
+
+    /// @brief Reports the alliance associated with this routine.
+    /// @return true because this routine is for the blue alliance.
     bool IsBlueAuton() const override;
-    bool IsRedAuton() const override;
 };
