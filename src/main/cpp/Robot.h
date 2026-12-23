@@ -20,7 +20,7 @@
 #include "utils/logging/timing/DragonTimedClass.h"
 #include "wpi/commands2/CommandPtr.hpp"
 #include "wpi/nt/NetworkTable.hpp"
-#include <wpi/framework/TimedRobot.hpp>
+#include <wpi/framework/OpModeRobot.hpp>
 
 class CyclePrimitives;
 class TeleopControl;
@@ -40,22 +40,23 @@ namespace subsystems
     class CommandSwerveDrivetrain;
 }
 
-class Robot : public wpi::TimedRobot, public DragonTimedClass
+class Robot : public wpi::OpModeRobot<Robot>, public DragonTimedClass
 {
 public:
     Robot();
     void RobotPeriodic() override;
     void DisabledPeriodic() override;
-    void AutonomousInit() override;
-    void AutonomousPeriodic() override;
-    void TeleopInit() override;
-    void TeleopPeriodic() override;
-    void TeleopExit() override;
 
-private:
+    /// @brief Starts a vision rewind the first time FMS is attached and the robot is enabled. Used by BaseAutonOpMode::Start and BaseTeleopOpMode::Start.
+    void StartRewindOnFirstFMSEnable();
+    /// @brief Saves the vision rewind buffer when leaving an FMS-attached enabled period. Used by BaseTeleopOpMode::End.
+    void SaveRewindOnFMSExit();
+    /// @return The auton cycle primitives used by the auton OpModes. May be nullptr before initialization.
+    CyclePrimitives *GetCyclePrimitives() const;
     void InitializeRobot();
     void InitializeAutonOptions();
     void InitializeDriveteamFeedback();
+    void InitializeOpModes();
     void UpdateDriveTeamFeedback();
     void UpdatePISystemTime();
 
