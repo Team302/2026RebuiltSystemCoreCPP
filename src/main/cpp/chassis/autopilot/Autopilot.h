@@ -46,16 +46,19 @@ private:
   wpi::math::Translation2d ToTargetCoordinateFrame(const wpi::math::Translation2d &coords,
                                                    const APTarget &target) const;
 
-  wpi::math::Translation2d ToGlobalCoordinateFrame(const wpi::math::Translation2d &coords,
-                                                   const APTarget &target) const;
+  wpi::math::ChassisVelocities ToTargetCoordinateFrame(const wpi::math::ChassisVelocities &velocities,
+                                                       const APTarget &target) const;
 
-  wpi::math::Translation2d Correct(const wpi::math::Translation2d &initial,
-                                   const wpi::math::Translation2d &goal) const;
+  wpi::math::ChassisVelocities ToGlobalCoordinateFrame(const wpi::math::ChassisVelocities &velocities,
+                                                       const APTarget &target) const;
+
+  wpi::math::ChassisVelocities Correct(const wpi::math::ChassisVelocities &initial,
+                                       const wpi::math::ChassisVelocities &goal) const;
 
   double Push(double start, double end, double accel) const;
 
-  wpi::math::Translation2d CalculateSwirlyVelocity(const wpi::math::Translation2d &offset,
-                                                   const APTarget &target) const;
+  wpi::math::ChassisVelocities CalculateSwirlyVelocity(const wpi::math::Translation2d &offset,
+                                                       const APTarget &target) const;
 
   double CalculateSwirlyLength(double theta, double radius) const;
 
