@@ -39,32 +39,31 @@ ResetPositionTrajectory::ResetPositionTrajectory() : IPrimitive()
 
 void ResetPositionTrajectory::Init(PrimitiveParams *param)
 {
-    // SystemCore To Do:Enable when choreo is added back as a dependency
-    // auto config = ChassisConfigMgr::GetInstance();
-    // auto chassis = config != nullptr ? config->GetSwerveChassis() : nullptr;
+    auto config = ChassisConfigMgr::GetInstance();
+    auto chassis = config != nullptr ? config->GetSwerveChassis() : nullptr;
 
-    // if (chassis != nullptr)
-    // {
+    if (chassis != nullptr)
+    {
 
-    //     auto path = AutonUtils::GetTrajectoryFromPathFile(param->GetTrajectoryName());
+        // auto path = AutonUtils::GetTrajectoryFromPathFile(param->GetTrajectoryName());
 
-    //     if (path.has_value())
-    //     {
-    //         auto initialPose = path.value().GetInitialPose();
-    //         if (initialPose)
-    //         {
-    //             // Check to see if current pose is within 2 meters (distanceThreshold) of the centerline (centerline), if it isn't, reset pose with pathplanner/choreo
-    //             auto actualPose = chassis->GetPose();
-    //             const wpi::units::length::meter_t poseDiff = wpi::units::math::abs(actualPose.X() - m_centerline);
-    //             bool poseNeedsUpdating = poseDiff > m_distanceThreshold;
+        // if (path.has_value())
+        // {
+        //     auto initialPose = path.value().GetInitialPose();
+        //     if (initialPose)
+        //     {
+        //         // Check to see if current pose is within 2 meters (distanceThreshold) of the centerline (centerline), if it isn't, reset pose with pathplanner/choreo
+        //         auto actualPose = chassis->GetPose();
+        //         const wpi::units::length::meter_t poseDiff = wpi::units::math::abs(actualPose.X() - m_centerline);
+        //         bool poseNeedsUpdating = poseDiff > m_distanceThreshold;
 
-    //             if (poseNeedsUpdating)
-    //             {
-    //                 ResetPose(initialPose.value());
-    //             }
-    //         }
-    //     }
-    // }
+        //         if (poseNeedsUpdating)
+        //         {
+        //             ResetPose(initialPose.value());
+        //         }
+        //     }
+        // }
+    }
 }
 
 void ResetPositionTrajectory::ResetPose(wpi::math::Pose2d pose)

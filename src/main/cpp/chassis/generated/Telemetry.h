@@ -3,6 +3,7 @@
 #include "chassis/ChassisConfigMgr.h"
 #include "chassis/generated/CommandSwerveDrivetrain.h"
 #include "ctre/phoenix6/SignalLogger.hpp"
+#include "utils/logging/signals/DragonDataLogger.h"
 #include "wpi/nt/NetworkTableInstance.hpp"
 #include "wpi/smartdashboard/Mechanism2d.hpp"
 #include "wpi/smartdashboard/MechanismLigament2d.hpp"
@@ -12,8 +13,7 @@
 #include <wpi/nt/StructArrayTopic.hpp>
 #include <wpi/nt/StructTopic.hpp>
 
-class Telemetry //: public DragonDataLogger // SystemCore TO DO: Figure out how logging works in SystemCore
-
+class Telemetry : public DragonDataLogger
 {
 private:
     wpi::units::meters_per_second_t MaxSpeed = 0_mps; // Maximum speed of the robot, set by chassis configuration manager
@@ -69,5 +69,5 @@ public:
     void Telemeterize(subsystems::CommandSwerveDrivetrain::SwerveDriveState const &state);
 
     /** Periodic data logging implementation */
-    // void DataLog(uint64_t timestamp) override; // SystemCore TO DO: Figure out how logging works in SystemCore
+    void DataLog(uint64_t timestamp) override;
 };

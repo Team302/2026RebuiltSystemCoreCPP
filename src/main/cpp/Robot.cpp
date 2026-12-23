@@ -119,11 +119,9 @@ Robot::Robot() : DragonTimedClass("Robot")
     InitializeDriveteamFeedback();
     InitializeOpModes();
 
-    /*SystemCore TO DO: Figure out how logging works in SystemCore
     m_datalogger = DragonDataLoggerMgr::GetInstance();
     m_datalogger->PeriodicDataLogInit(); // warm-load the data Logger to avoid first-run stalls during matches
     m_loggerTable = wpi::nt::NetworkTableInstance::GetDefault().GetTable("pi-logger");
-    */
 }
 /// @brief Called periodically while the robot is running, regardless of mode.
 /// Runs the CommandScheduler, manages logging (guarded by FMS attachment),
@@ -142,12 +140,10 @@ void Robot::RobotPeriodic()
         Logger::GetLogger()->PeriodicLog();
     }
 
-    /*SystemCore TO DO: Figure out how logging works in SystemCore
     if (m_datalogger != nullptr && (m_isFMSAttached || !wpi::RobotBase::IsDisabled()))
     {
         m_datalogger->PeriodicDataLog();
     }
-    */
 
     if (m_robotState != nullptr)
     {

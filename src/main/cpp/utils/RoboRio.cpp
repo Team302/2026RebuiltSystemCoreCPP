@@ -27,48 +27,43 @@ RoboRio *RoboRio::GetInstance()
     return RoboRio::m_instance;
 }
 
-/* SystemCore TO DO: Figure out how logging works in SystemCore
-
 void RoboRio::DataLog(uint64_t timestamp)
 {
     LogDoubleData(timestamp, "/RoboRio/BatteryVoltage", wpi::RobotController::GetBatteryVoltage().value(), "Volts");
     LogDoubleData(timestamp, "/RoboRio/InputVoltage", wpi::RobotController::GetInputVoltage(), "Volts");
-    LogDoubleData(timestamp, "/RoboRio/InputCurrent", wpi::RobotController::GetInputCurrent(), "Amps");
+    // LogDoubleData(timestamp, "/RoboRio/InputCurrent", wpi::RobotController::GetInputCurrent(), "Amps");
     LogDoubleData(timestamp, "/RoboRio/CPUTemp", wpi::RobotController::GetCPUTemp().value(), "Degrees C");
 
     LogBoolData(timestamp, "/RoboRio/IsBrownOut", wpi::RobotController::IsBrownedOut());
 
+    // TODO: need to write these out to the data log
+    // auto commsDisabledCount = wpi::RobotController::GetCommsDisableCount();
+    // auto isRSLOn = wpi::RobotController::GetRSLState();
 
-    auto commsDisabledCount = wpi::RobotController::GetCommsDisableCount();
-    auto isRSLOn = wpi::RobotController::GetRSLState();
+    // auto radioLEDColor = wpi::RobotController::GetRadioLEDState();
+    // auto radioLEDStatus = radioLEDColor == wpi::RadioLEDState::kOff ? std::string("Off") : radioLEDColor == wpi::RadioLEDState::kGreen ? std::string("ON")
+    //                                                                                       : radioLEDColor == wpi::RadioLEDState::RED      ? std::string("RED")
+    //                                                                                                                               : std::string("ORANGE");
+    // TODO: handle other can busses and write data out
+    // auto canStatus = wpi::RobotController::GetCANStatus(wpi::CANPort::CAN_S0);
+    // auto rioCANBusUtil = canStatus.percentBusUtilization;
+    // auto rioCANBusOffCount = canStatus.busOffCount;
+    // auto rioCANBusTxFullCount = canStatus.txFullCount;
+    // auto rioCANReceiveErrors = canStatus.receiveErrorCount;
+    // auto rioCANTransmitErrors = canStatus.transmitErrorCount;
 
+    // auto isRail33VEnabled = wpi::RobotController::GetEnabled3V3();
+    // auto rail33VVoltage = wpi::RobotController::GetVoltage3V3();
+    // auto rail33VCurrent = wpi::RobotController::GetCurrent3V3();
+    // auto rail33VFaultCount = wpi::RobotController::GetFaultCount3V3();
 
-    auto radioLEDColor = wpi::RobotController::GetRadioLEDState();
-    auto radioLEDStatus = radioLEDColor == wpi::RadioLEDState::kOff ? std::string("Off") : radioLEDColor == wpi::RadioLEDState::kGreen ? std::string("ON")
-                                                                                       : radioLEDColor == wpi::RadioLEDState::RED     ? std::string("RED")
-                                                                                                                                       : std::string("ORANGE");
+    // auto isRail5VEnabled = wpi::RobotController::GetEnabled5V();
+    // auto rail5VVoltage = wpi::RobotController::GetVoltage5V();
+    // auto rail5VCurrent = wpi::RobotController::GetCurrent5V();
+    // auto rail5VFaultCount = wpi::RobotController::GetFaultCount5V();
 
-    auto canStatus = wpi::RobotController::GetCANStatus();
-    auto rioCANBusUtil = canStatus::percentBusUtilization;
-    auto rioCANBusOffCount = canStatus::busOffCount;
-    auto rioCANBusTxFullCount = canStatus::txFullCount;
-    auto rioCANReceiveErrors = canStatus::receiveErrorCount;
-    auto rioCANTransmitErrors = canStatus::transmitErrorCount;
-
-    auto isRail33VEnabled = wpi::RobotController::GetEnabled3V3();
-    auto rail33VVoltage = wpi::RobotController::GetVoltage3V3();
-    auto rail33VCurrent = wpi::RobotController::GetCurrent3V3();
-    auto rail33VFaultCount = wpi::RobotController::GetFaultCount3V3();
-
-    auto isRail5VEnabled = wpi::RobotController::GetEnabled5V();
-    auto rail5VVoltage = wpi::RobotController::GetVoltage5V();
-    auto rail5VCurrent = wpi::RobotController::GetCurrent5V();
-    auto rail5VFaultCount = wpi::RobotController::GetFaultCount5V();
-
-    auto isRail6VEnabled = wpi::RobotController::GetEnabled6V();
-    auto rail6VVoltage = wpi::RobotController::GetVoltaged6V();
-    auto rail6VCurrent = wpi::RobotController::GetCurrent6V();
-    auto rail6VFaultCount = wpi::RobotController::GetFaultCount6V();
-
+    // auto isRail6VEnabled = wpi::RobotController::GetEnabled6V();
+    // auto rail6VVoltage = wpi::RobotController::GetVoltaged6V();
+    // auto rail6VCurrent = wpi::RobotController::GetCurrent6V();
+    // auto rail6VFaultCount = wpi::RobotController::GetFaultCount6V();
 }
-*/
