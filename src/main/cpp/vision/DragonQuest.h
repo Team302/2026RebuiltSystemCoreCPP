@@ -27,8 +27,9 @@
 #include "wpi/math/geometry/Pose3d.hpp"
 #include "wpi/math/geometry/Transform3d.hpp"
 #include "wpi/nt/NetworkTable.hpp"
-#include "wpi/smartdashboard/SendableChooser.hpp"
-#include "wpi/smartdashboard/SmartDashboard.hpp"
+#include "wpi/tunables/Selectable.hpp"
+
+using wpi::tunables::Selectable;
 
 class DragonQuest : public IRobotStateChangeSubscriber, public DragonDataLogger
 {
@@ -92,8 +93,8 @@ private:
     wpi::math::Transform3d m_robotToQuestTransform;
 
     // ── Dashboard choosers ──
-    wpi::SendableChooser<bool> m_questEnabledChooser;
-    wpi::SendableChooser<bool> m_questEndgameEnabledChooser;
+    Selectable<bool> m_questEnabledChooser;
+    Selectable<bool> m_questEndgameEnabledChooser;
 
     // ── State flags ──
     bool m_hasReset = false;
