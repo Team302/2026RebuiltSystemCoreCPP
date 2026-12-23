@@ -15,12 +15,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <limits>
+#include <numbers>
 #include <string>
-
 // FRC Includes
 #include "auton/drivePrimitives/AutonUtils.h"
 #include "chassis/commands/TrajectoryDrive.h"
-// #include "choreo/Choreo.h" TO DO: uncomment when choreo is added back as a dependency
+#include "choreo/Choreo.hpp"
 #include "state/RobotState.h"
 #include "utils/FMSData.h"
 #include "utils/PoseUtils.h"
@@ -54,39 +56,16 @@ TrajectoryDrive::TrajectoryDrive(
 
 void TrajectoryDrive::Initialize()
 {
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
     m_trajectory = AutonUtils::GetTrajectoryFromPathFile(m_pathName);
 
     if (m_trajectory.has_value())
     {
-        auto wpi::math::Trajectory = m_trajectory.value();
-        bool isRedAlliance = FMSData::GetAllianceColor() ==  wpi::Alliance::RED;
-
-        // Check if we should use smart joining based on distance from start
-        if (m_chassis != nullptr && !wpi::math::Trajectory.samples.empty())
-        {
-            auto currentPose = m_chassis->GetPose();
-            auto startPose = wpi::math::Trajectory.samples[0].GetPose();
-            wpi::units::length::meter_t distanceFromStart = PoseUtils::GetDeltaBetweenPoses(currentPose, startPose);
-
-            // If we're too far from the start, use smart joining with default XY matching
-            if (distanceFromStart > m_joinTolerance)
-            {
-                // Use InitializeWithTrajectory for smart joining logic
-                InitializeWithTrajectory(m_trajectory,
-                                         isRedAlliance,
-                                         TrajectoryMatchStrategy::MATCH_XY,
-                                         m_joinTolerance,
-                                         0.9); // Default to searching 90% of wpi::math::Trajectory
-                return;
-            }
-        }
-
-        // We're close enough to the start, proceed with normal initialization
-        m_trajectoryStates = wpi::math::Trajectory.samples;
-        m_totalTrajectoryTime = wpi::math::Trajectory.GetTotalTime();
+        const auto &trajectory = m_trajectory.value();
+        m_trajectoryStates = trajectory.samples;
+        m_totalTrajectoryTime = trajectory.GetTotalTime();
         m_thresholdTime = m_totalTrajectoryTime * kPercentComplete;
-        auto finalPose = wpi::math::Trajectory.GetFinalPose(isRedAlliance);
+
+        auto finalPose = trajectory.GetFinalPose(FMSData::GetAllianceColor() == wpi::Alliance::RED);
         m_finalPose = finalPose.has_value() ? finalPose.value() : wpi::math::Pose2d();
         m_startTimeOffset = 0.0_s;
         m_useSmartJoin = false;
@@ -105,29 +84,31 @@ void TrajectoryDrive::Initialize()
 
     m_previousPose = wpi::math::Pose2d();
     m_numberOfExecutions = 0;
+    m_elapsedTime = 0_s;
+    m_samplingFailed = false;
 
-    // Reset and start the timer when the command begins
-    m_timer.get()->Reset();
-    m_timer.get()->Start();
+    m_timer->Reset();
+    m_timer->Start();
 
-    // Reset PID controllers to clear any previous state
     m_xController.Reset();
     m_yController.Reset();
     m_headingController.Reset();
-    m_chassisVelocities = m_chassis->GetState().Velocity;
-    m_chassisVelocities.omega = wpi::units::angular_velocity::radians_per_second_t(0);
 
+    if (m_chassis != nullptr)
+    {
+        m_chassisVelocities = m_chassis->GetState().Velocity;
+    }
+
+    m_chassisVelocities.omega = 0_rad_per_s;
     RobotState::GetInstance()->PublishStateChange(RobotStateChanges::DriveToFinished_Bool, false);
-    */
 }
 
-/*SystemCore TO DO: uncomment when choreo is added back as a dependency
-//------------------------------------------------------------------
+/*------------------------------------------------------------------
 /// @brief Choose between forward and reverse trajectories based on closest entry point
 /// @details Finds the closest point on both trajectories and returns the one with
 ///          the closer entry point. Caches the closest point information to avoid
 ///          redundant calculations when InitializeWithTrajectory is called.
-//------------------------------------------------------------------
+------------------------------------------------------------------*/
 std::pair<std::optional<choreo::Trajectory<choreo::SwerveSample>>, bool> TrajectoryDrive::SelectBestTrajectory(
     const std::optional<choreo::Trajectory<choreo::SwerveSample>> &forwardTraj,
     const std::optional<choreo::Trajectory<choreo::SwerveSample>> &reverseTraj,
@@ -182,11 +163,11 @@ void TrajectoryDrive::InitializeWithTrajectory(std::optional<choreo::Trajectory<
     m_trajectory = selectedTrajectory;
     if (m_trajectory.has_value())
     {
-        auto wpi::math::Trajectory = m_trajectory.value();
-        m_trajectoryStates = wpi::math::Trajectory.samples;
-        m_totalTrajectoryTime = wpi::math::Trajectory.GetTotalTime();
+        const auto &trajectory = m_trajectory.value();
+        m_trajectoryStates = trajectory.samples;
+        m_totalTrajectoryTime = trajectory.GetTotalTime();
         m_thresholdTime = m_totalTrajectoryTime * kPercentComplete;
-        auto finalPose = wpi::math::Trajectory.GetFinalPose(generateRedTrajectory);
+        auto finalPose = trajectory.GetFinalPose(generateRedTrajectory);
         m_finalPose = finalPose.has_value() ? finalPose.value() : wpi::math::Pose2d();
 
         // Smart initialization: Find the closest point in the wpi::math::Trajectory to start from
@@ -255,6 +236,8 @@ void TrajectoryDrive::InitializeWithTrajectory(std::optional<choreo::Trajectory<
     }
     m_previousPose = wpi::math::Pose2d();
     m_numberOfExecutions = 0;
+    m_elapsedTime = 0_s;
+    m_samplingFailed = false;
 
     // Reset and start the timer when the command begins
     m_timer.get()->Reset();
@@ -270,7 +253,6 @@ void TrajectoryDrive::InitializeWithTrajectory(std::optional<choreo::Trajectory<
 
     RobotState::GetInstance()->PublishStateChange(RobotStateChanges::DriveToFinished_Bool, false);
 }
-*/
 
 void TrajectoryDrive::SetPath(const std::string &pathName)
 {
@@ -279,152 +261,135 @@ void TrajectoryDrive::SetPath(const std::string &pathName)
 
 void TrajectoryDrive::Execute()
 {
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
-if (m_chassis == nullptr || m_trajectoryStates.empty())
-{
-    return;
-}
-
-// Phase 1: Approaching the path (if enabled)
-if (m_useSmartJoin && m_isApproachingPath)
-{
-    auto currentPose = m_chassis->GetPose();
-    wpi::units::length::meter_t distanceToTarget = CalculateDistance(currentPose, m_targetJoinPose, m_matchStrategy);
-
-    // Check if we've reached the target join point
-    if (distanceToTarget <= m_joinTolerance)
+    if (m_chassis == nullptr || m_trajectoryStates.empty() || !m_trajectory.has_value())
     {
-        m_isApproachingPath = false;
-        m_startTimeOffset = m_targetJoinTimestamp;
-        m_timer.get()->Reset();
-        m_timer.get()->Start();
+        return;
     }
-    else
-    {
-        // Drive toward the join point
-        wpi::units::meters_per_second_t vx = 0_mps;
-        wpi::units::meters_per_second_t vy = 0_mps;
 
-        if (m_matchStrategy == TrajectoryMatchStrategy::MATCH_Y_ONLY)
-        {
-            wpi::units::meters_per_second_t yFeedback{m_yController.Calculate(currentPose.Y().value(), m_targetJoinPose.Y().value())};
-            vy = yFeedback;
-            vx = 0_mps;
-        }
-        else if (m_matchStrategy == TrajectoryMatchStrategy::MATCH_X_ONLY)
-        {
-            wpi::units::meters_per_second_t xFeedback{m_xController.Calculate(currentPose.X().value(), m_targetJoinPose.X().value())};
-            vx = xFeedback;
-            vy = 0_mps;
-        }
-        else // MATCH_XY
-        {
-            vx = wpi::units::meters_per_second_t{m_xController.Calculate(currentPose.X().value(), m_targetJoinPose.X().value())};
-            vy = wpi::units::meters_per_second_t{m_yController.Calculate(currentPose.Y().value(), m_targetJoinPose.Y().value())};
-        }
-
-        wpi::units::radians_per_second_t omega{m_headingController.Calculate(currentPose.Rotation().Radians().value(), m_targetJoinPose.Rotation().Radians().value())};
-
-        m_chassisVelocities.vx = vx;
-        m_chassisVelocities.vy = vy;
-        m_chassisVelocities.omega = omega;
-
-        m_chassis->SetControl(
-            m_driveRequest.WithVelocityX(m_chassisVelocities.vx)
-                .WithVelocityY(m_chassisVelocities.vy)
-                .WithRotationalRate(m_chassisVelocities.omega)
-                .WithForwardPerspective(ctre::phoenix6::swerve::requests::ForwardPerspectiveValue::BlueAlliance));
-
-        return; // Don't follow wpi::math::Trajectory yet
-    }
-}
-
-// Phase 2: Following the wpi::math::Trajectory
-m_elapsedTime = m_timer->Get() + m_startTimeOffset; // Add offset for mid-trajectory starts
-if (!m_trajectoryStates.empty())
-{
-    auto desiredState = m_trajectory.value().SampleAt(m_elapsedTime).value();
-    if (m_chassis != nullptr)
+    // If smart joining is enabled, first drive directly to the selected trajectory entry point.
+    if (m_useSmartJoin && m_isApproachingPath)
     {
         auto currentPose = m_chassis->GetPose();
+        wpi::units::meter_t distanceToTarget = CalculateDistance(currentPose, m_targetJoinPose, m_matchStrategy);
 
-        wpi::units::meters_per_second_t xFeedback{m_xController.Calculate(currentPose.X().value(), desiredState.x.value())};
-        wpi::units::meters_per_second_t yFeedback{m_yController.Calculate(currentPose.Y().value(), desiredState.y.value())};
-        wpi::units::radians_per_second_t headingFeedback{m_headingController.Calculate(currentPose.Rotation().Radians().value(), desiredState.heading.value())};
+        if (distanceToTarget <= m_joinTolerance)
+        {
+            m_isApproachingPath = false;
+            m_startTimeOffset = m_targetJoinTimestamp;
+            m_timer->Reset();
+            m_timer->Start();
+        }
+        else
+        {
+            wpi::units::meters_per_second_t vx = 0_mps;
+            wpi::units::meters_per_second_t vy = 0_mps;
 
-        m_chassisVelocities.vx = desiredState.vx + xFeedback;
-        m_chassisVelocities.vy = desiredState.vy + yFeedback;
-        m_chassisVelocities.omega = desiredState.omega + headingFeedback;
+            if (m_matchStrategy == TrajectoryMatchStrategy::MATCH_Y_ONLY)
+            {
+                vy = wpi::units::meters_per_second_t{m_yController.Calculate(currentPose.Y().value(), m_targetJoinPose.Y().value())};
+            }
+            else if (m_matchStrategy == TrajectoryMatchStrategy::MATCH_X_ONLY)
+            {
+                vx = wpi::units::meters_per_second_t{m_xController.Calculate(currentPose.X().value(), m_targetJoinPose.X().value())};
+            }
+            else
+            {
+                vx = wpi::units::meters_per_second_t{m_xController.Calculate(currentPose.X().value(), m_targetJoinPose.X().value())};
+                vy = wpi::units::meters_per_second_t{m_yController.Calculate(currentPose.Y().value(), m_targetJoinPose.Y().value())};
+            }
+
+            wpi::units::radians_per_second_t omega{m_headingController.Calculate(currentPose.Rotation().Radians().value(), m_targetJoinPose.Rotation().Radians().value())};
+
+            m_chassis->SetControl(
+                m_driveRequest.WithVelocityX(vx)
+                    .WithVelocityY(vy)
+                    .WithRotationalRate(omega)
+                    .WithForwardPerspective(ctre::phoenix6::swerve::requests::ForwardPerspectiveValue::BlueAlliance));
+            return;
+        }
     }
-}
 
-m_chassis->SetControl(
-    m_driveRequest.WithVelocityX(m_chassisVelocities.vx)
-        .WithVelocityY(m_chassisVelocities.vy)
-        .WithRotationalRate(m_chassisVelocities.omega)
-        .WithForwardPerspective(ctre::phoenix6::swerve::requests::ForwardPerspectiveValue::BlueAlliance));
-m_numberOfExecutions++;
-*/
+    m_elapsedTime = m_timer->Get() + m_startTimeOffset;
+
+    m_elapsedTime = std::clamp(m_elapsedTime, 0_s, m_totalTrajectoryTime);
+    auto desiredSample = m_trajectory->SampleAt(m_elapsedTime, false);
+    if (!desiredSample.has_value())
+    {
+        m_samplingFailed = true;
+        m_whyDone = "Trajectory SampleAt failed at " + std::to_string(m_elapsedTime.value()) + " seconds";
+        return;
+    }
+
+    auto desiredState = desiredSample.value();
+    auto currentPose = m_chassis->GetPose();
+
+    wpi::units::meters_per_second_t xFeedback{m_xController.Calculate(currentPose.X().value(), desiredState.x.value())};
+    wpi::units::meters_per_second_t yFeedback{m_yController.Calculate(currentPose.Y().value(), desiredState.y.value())};
+    wpi::units::radians_per_second_t headingFeedback{m_headingController.Calculate(currentPose.Rotation().Radians().value(), desiredState.heading.value())};
+
+    m_chassisVelocities.vx = desiredState.vx + xFeedback;
+    m_chassisVelocities.vy = desiredState.vy + yFeedback;
+    m_chassisVelocities.omega = desiredState.omega + headingFeedback;
+
+    m_chassis->SetControl(
+        m_driveRequest.WithVelocityX(m_chassisVelocities.vx)
+            .WithVelocityY(m_chassisVelocities.vy)
+            .WithRotationalRate(m_chassisVelocities.omega)
+            .WithForwardPerspective(ctre::phoenix6::swerve::requests::ForwardPerspectiveValue::BlueAlliance));
+
+    m_numberOfExecutions++;
 }
 
 bool TrajectoryDrive::IsFinished()
 {
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
-if (m_trajectoryStates.empty())
-{
-    m_whyDone = "Trajectory states are empty";
-    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "", "why done", m_whyDone);
-    return true;
-}
-else if (m_chassis == nullptr)
-{
-    m_whyDone = "Chassis is null";
-    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "", "why done", m_whyDone);
-    return true;
-}
-else if (m_useSmartJoin && m_isApproachingPath)
-{
+    if (m_samplingFailed)
+    {
+        return true;
+    }
+    if (m_trajectoryStates.empty())
+    {
+        m_whyDone = "Trajectory states are empty";
+        return true;
+    }
+    if (m_chassis == nullptr)
+    {
+        m_whyDone = "Chassis is null";
+        return true;
+    }
+
+    if (m_elapsedTime > m_thresholdTime && m_numberOfExecutions >= kMinExecutions)
+    {
+        auto currentPose = m_chassis->GetPose();
+
+        if (PoseUtils::IsSamePose(currentPose, m_finalPose, kPositionTolerance, kHeadingTolerance))
+        {
+            m_whyDone = "Robot is at the target pose";
+            return true;
+        }
+        if (PoseUtils::IsSamePose(currentPose, m_previousPose, kPositionTolerance, kHeadingTolerance))
+        {
+            m_whyDone = "Robot is not moving but is not at the target pose";
+            return true;
+        }
+
+        m_previousPose = currentPose;
+        m_whyDone = "Robot is not at the target pose";
+    }
+
     return false;
-}
-
-auto currentPose = m_chassis->GetPose();
-
-Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "TrajectoryDrive", "current time", m_elapsedTime.value());
-Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "TrajectoryDrive", "total time", m_totalTrajectoryTime.value());
-
-if (m_elapsedTime > m_thresholdTime && m_numberOfExecutions >= kMinExecutions) // avoids a division every loop
-{
-    auto isSamePose = PoseUtils::IsSamePose(currentPose, m_finalPose, kPositionTolerance, kHeadingTolerance);
-    Logger::GetLogger()->LogData(LOGGER_LEVEL::PRINT, "TrajectoryDrive", "is same pose?", isSamePose);
-    if (isSamePose)
-    {
-        // previously also compared the robot's velocity to a tolerance of 1.5 m/s
-        // right now skipping this because it doesn't make sense to me but here
-        // is where to add it in (and if we do we should compare the squares to the
-        // 1.5^2 to avoid the sqrt calculation)
-        m_whyDone = "Robot is at the target pose";
-        return true;
-    }
-    else if (PoseUtils::IsSamePose(currentPose, m_previousPose, kPositionTolerance, kHeadingTolerance))
-    {
-        m_whyDone = "Robot is not moving but is not at the target pose";
-        return true;
-    }
-    m_whyDone = "Robot is not at the target pose";
-    m_previousPose = currentPose; // update previous pose for next loop's comparison
-}
-return false;
-*/
-    return true; // Temporary return value to allow compilation without choreo dependency
 }
 
 void TrajectoryDrive::End(bool interrupted)
 {
     // When the command ends (or is interrupted), stop the robot.
-    m_chassis->SetControl(swerve::requests::SwerveDriveBrake{});
+    if (m_chassis != nullptr)
+    {
+        m_chassis->SetControl(swerve::requests::SwerveDriveBrake{});
+    }
+
+    RobotState::GetInstance()->PublishStateChange(RobotStateChanges::DriveToFinished_Bool, !interrupted);
 }
 
-/*SystemCore TO DO: uncomment when choreo is added back as a dependency
 //------------------------------------------------------------------
 /// @brief Find the closest point in the wpi::math::Trajectory to the robot's current position
 /// @details Uses the specified match strategy to find the optimal starting point
@@ -477,7 +442,7 @@ std::pair<choreo::SwerveSample, wpi::units::length::meter_t> TrajectoryDrive::Fi
     TrajectoryMatchStrategy matchStrategy,
     double maxPercentToJoinPath) const
 {
-    const auto &samples = wpi::math::Trajectory.samples;
+    const auto &samples = trajectory.samples;
 
     if (samples.empty())
     {
@@ -559,15 +524,14 @@ std::pair<choreo::SwerveSample, wpi::units::length::meter_t> TrajectoryDrive::Fi
 
     return {closestSample, distance};
 }
-*/
 
 //------------------------------------------------------------------
 /// @brief Calculate distance between two poses based on match strategy
 /// @details Supports three different matching strategies:
 ///          - MATCH_Y_ONLY: Only considers Y coordinate difference (for horizontal paths)
 ///          - MATCH_X_ONLY: Only considers X coordinate difference (for vertical paths)
-///          - MATCH_XY_EUCLIDEAN: Uses full 2D Euclidean distance (default)
-//------------------------------------------------------------------
+///          - MATCH_XY: Uses full 2D Euclidean distance (default)
+///------------------------------------------------------------------
 wpi::units::length::meter_t TrajectoryDrive::CalculateDistance(const wpi::math::Pose2d &pose1, const wpi::math::Pose2d &pose2, TrajectoryMatchStrategy matchStrategy) const
 {
     wpi::units::length::meter_t dx = pose1.X() - pose2.X();

@@ -30,8 +30,6 @@ DriveAlongNearestWall::DriveAlongNearestWall(subsystems::CommandSwerveDrivetrain
     : TrajectoryDrive(chassis),
       m_bumpHelper(BumpHelper::GetInstance())
 {
-    /* SystemCore TO DO: uncomment when choreo is added back as a dependency
-
     m_blueDepotAllianceSweepTrajectory = AutonUtils::GetTrajectoryFromPathFile(kDepotAllianceSweepPath, false);
     m_redDepotAllianceSweepTrajectory = AutonUtils::GetTrajectoryFromPathFile(kDepotAllianceSweepPath, true);
     m_blueOutpostAllianceSweepTrajectory = AutonUtils::GetTrajectoryFromPathFile(kOutpostAllianceSweepPath, false);
@@ -40,7 +38,7 @@ DriveAlongNearestWall::DriveAlongNearestWall(subsystems::CommandSwerveDrivetrain
     m_redDepotAllianceSweepTrajectoryReverse = AutonUtils::GetTrajectoryFromPathFile(kDepotAllianceSweepPathReverse, true);
     m_blueOutpostAllianceSweepTrajectoryReverse = AutonUtils::GetTrajectoryFromPathFile(kOutpostAllianceSweepPathReverse, false);
     m_redOutpostAllianceSweepTrajectoryReverse = AutonUtils::GetTrajectoryFromPathFile(kOutpostAllianceSweepPathReverse, true);
-    */
+
     RobotState::GetInstance()->RegisterForStateChanges(this, RobotStateChanges::StateChange::IsLaunching_Bool);
 }
 
@@ -55,10 +53,14 @@ DriveAlongNearestWall::DriveAlongNearestWall(subsystems::CommandSwerveDrivetrain
 //------------------------------------------------------------------
 void DriveAlongNearestWall::Initialize()
 {
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
     // Determine which bump/wall is nearest to the robot's current position
     auto nearestBump = m_bumpHelper->CalcNearestBump();
-    auto currentPose = GetChassis()->GetPose();
+    auto chassis = GetChassis();
+    if (chassis == nullptr)
+    {
+        return;
+    }
+    auto currentPose = chassis->GetPose();
 
     std::optional<choreo::Trajectory<choreo::SwerveSample>> selectedTrajectory;
     bool isRedAlliance = false;
@@ -68,45 +70,49 @@ void DriveAlongNearestWall::Initialize()
     {
     case BUMP_ID::BLUE_DEPOT_BUMP:
     {
-        auto [trajectory, isForward] = SelectBestTrajectory(m_blueDepotAllianceSweepTrajectory,
-                                                            m_blueDepotAllianceSweepTrajectoryReverse,
-                                                            currentPose,
-                                                            TrajectoryMatchStrategy::MATCH_XY,
-                                                            m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
-        selectedTrajectory = wpi::math::Trajectory;
+        auto [trajectory, forward] = SelectBestTrajectory(m_blueDepotAllianceSweepTrajectory,
+                                                          m_blueDepotAllianceSweepTrajectoryReverse,
+                                                          currentPose,
+                                                          TrajectoryMatchStrategy::MATCH_XY,
+                                                          m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
+        selectedTrajectory = trajectory;
+        isForward = forward;
         isRedAlliance = false;
         break;
     }
     case BUMP_ID::RED_DEPOT_BUMP:
     {
-        auto [trajectory, isForward] = SelectBestTrajectory(m_redDepotAllianceSweepTrajectory,
-                                                            m_redDepotAllianceSweepTrajectoryReverse,
-                                                            currentPose,
-                                                            TrajectoryMatchStrategy::MATCH_XY,
-                                                            m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
-        selectedTrajectory = wpi::math::Trajectory;
+        auto [trajectory, forward] = SelectBestTrajectory(m_redDepotAllianceSweepTrajectory,
+                                                          m_redDepotAllianceSweepTrajectoryReverse,
+                                                          currentPose,
+                                                          TrajectoryMatchStrategy::MATCH_XY,
+                                                          m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
+        selectedTrajectory = trajectory;
+        isForward = forward;
         isRedAlliance = true;
         break;
     }
     case BUMP_ID::BLUE_OUTPOST_BUMP:
     {
-        auto [trajectory, isForward] = SelectBestTrajectory(m_blueOutpostAllianceSweepTrajectory,
-                                                            m_blueOutpostAllianceSweepTrajectoryReverse,
-                                                            currentPose,
-                                                            TrajectoryMatchStrategy::MATCH_XY,
-                                                            m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
-        selectedTrajectory = wpi::math::Trajectory;
+        auto [trajectory, forward] = SelectBestTrajectory(m_blueOutpostAllianceSweepTrajectory,
+                                                          m_blueOutpostAllianceSweepTrajectoryReverse,
+                                                          currentPose,
+                                                          TrajectoryMatchStrategy::MATCH_XY,
+                                                          m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
+        selectedTrajectory = trajectory;
+        isForward = forward;
         isRedAlliance = false;
         break;
     }
     case BUMP_ID::RED_OUTPOST_BUMP:
     {
-        auto [trajectory, isForward] = SelectBestTrajectory(m_redOutpostAllianceSweepTrajectory,
-                                                            m_redOutpostAllianceSweepTrajectoryReverse,
-                                                            currentPose,
-                                                            TrajectoryMatchStrategy::MATCH_XY,
-                                                            m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
-        selectedTrajectory = wpi::math::Trajectory;
+        auto [trajectory, forward] = SelectBestTrajectory(m_redOutpostAllianceSweepTrajectory,
+                                                          m_redOutpostAllianceSweepTrajectoryReverse,
+                                                          currentPose,
+                                                          TrajectoryMatchStrategy::MATCH_XY,
+                                                          m_maxPercentToJoinForwardPath, m_maxPercentToJoinReversePath);
+        selectedTrajectory = trajectory;
+        isForward = forward;
         isRedAlliance = true;
         break;
     }
@@ -121,7 +127,6 @@ void DriveAlongNearestWall::Initialize()
                              TrajectoryMatchStrategy::MATCH_XY,
                              m_yDistanceThreshold,
                              isForward ? m_maxPercentToJoinForwardPath : m_maxPercentToJoinReversePath);
-    */
 }
 
 void DriveAlongNearestWall::NotifyStateUpdate(RobotStateChanges::StateChange change, bool value)

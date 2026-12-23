@@ -90,7 +90,6 @@ private:
     static constexpr const char *kDepotAllianceSweepPathReverse = "DepotAllianceSweepReverse";
     static constexpr const char *kOutpostAllianceSweepPathReverse = "OutpostAllianceSweepReverse";
 
-    /*SystemCore TO DO: uncomment when choreo is added back as a dependency
     //------------------------------------------------------------------
     // Choreo Trajectories
     //------------------------------------------------------------------
@@ -102,7 +101,6 @@ private:
     std::optional<choreo::Trajectory<choreo::SwerveSample>> m_blueOutpostAllianceSweepTrajectoryReverse;
     std::optional<choreo::Trajectory<choreo::SwerveSample>> m_redOutpostAllianceSweepTrajectory;
     std::optional<choreo::Trajectory<choreo::SwerveSample>> m_redOutpostAllianceSweepTrajectoryReverse;
-    */
 
     //------------------------------------------------------------------
     /// @brief      Tolerance for Y-coordinate matching when finding closest point on wpi::math::Trajectory
